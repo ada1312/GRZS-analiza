@@ -1,4 +1,4 @@
-name: Tests
+name: GRZS CI
 
 on:
   pull_request:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   tests:
+    name: Scraper and notebook tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
