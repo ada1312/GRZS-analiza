@@ -27,11 +27,25 @@ določenem letu. Za osvežitev novejših let uporabite na primer:
 python3 scripts/fetch_stats.py --start-year 2020
 ```
 
-Že shranjeni podatki za leta pred izbranim začetnim letom se ponovno uporabijo
-iz `data/raw/`; leta od začetnega naprej se prenesejo znova.
+Skripta ponovno uporabi shranjene podatke za leta pred izbranim začetnim
+letom in za leta, ki jih izbirnik GRZS trenutno ne ponuja. Objavljena leta od
+izbranega začetnega leta naprej prenese znova.
 V normaliziranem CSV je izvorno starostno polje `otroci18do55Let`
 preimenovano v `osebe18do55Let`; vrednosti in surovi odgovori ostanejo
 nespremenjeni. Zvezek sprejme tudi staro ime v starejših kopijah CSV.
+
+## Samodejno osveževanje
+
+Potek [Refresh GRZS data](https://github.com/ada1312/GRZS-analiza/actions/workflows/refresh-data.yml)
+je načrtovan za prvi dan v mesecu ob 05.23 UTC. V zavihku **Actions** ga lahko
+zaženete tudi ročno z **Run workflow**. Po uspešnem zagonu v razdelku
+**Artifacts** prenesite arhiv **grzs-data** s CSV-jem in letnimi datotekami
+JSON. GitHub hrani arhiv 90 dni. Za analizo razširite arhiv v lokalno mapo
+`data/` ter znova zaženite vse celice zvezka.
+
+GitHub lahko po 60 dneh brez dejavnosti v javnem repozitoriju ustavi
+načrtovane zagone. Potek lahko znova omogočite v zavihku **Actions**.
+[Glej dokumentacijo GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 
 ## Analize
 
@@ -87,21 +101,10 @@ kategorij, dvojnim osem in interpretaciji enot kot lestvice tveganja.
 Polji `smrtGorska` in `smrtDrugo` ostajata ločeni; definicij ne razširjamo
 in ju brez potrditve pri viru ne seštevamo. Povzetek vsebuje vrednosti
 primerjalnega leta, absolutne spremembe glede na predhodno leto in mediane.
-Zadnje leto je izključeno iz teh primerjav in korelacij.
+Zadnje leto je izključeno iz teh primerjav.
 Razdelek 9 vsebuje tudi letni graf težjih poškodb: `tezjePoskodovanGorska`
 in `tezjePoskodovanDrugo` sta prikazana ločeno na isti lestvici.
 Sivo označuje leto 2007, oranžno pa zadnje, lahko nepopolno leto.
-
-Raziskovalna priloga primerja vsako smrtno polje z zaključenimi
-intervencijami s Pearsonovim r, posebej za letna števila in absolutne
-spremembe med zaporednimi leti. Vedno navede število parov in občutljivost
-brez leta 2007, ki v tej kopiji vsebuje le 8 zaključenih intervencij.
-To ni dokaz napake; glavna analiza leto ohrani. Spremembe ne premostijo
-manjkajočih ali izločenih let. Manjkajoče metrike niso nadomeščene z ničlo.
-Korelacije niso dokaz vzročnosti, učinkovitosti reševanja ali tveganja
-smrti po starosti oziroma dejavnosti. Za to manjkajo povezave med
-posameznimi dogodki, podatki o izpostavljenosti in potrjena primerljivost
-poročanja. Spremembe zmanjšajo vpliv trenda, ne odpravijo pa vseh motenj.
 
 Za zagon testov:
 

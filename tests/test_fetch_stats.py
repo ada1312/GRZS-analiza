@@ -111,6 +111,60 @@ class CollectTests(unittest.TestCase):
                 years = {int(row["year"]) for row in csv.DictReader(csv_file)}
             self.assertEqual(years, {2019, 2020})
 
+    def test_refresh_keeps_cached_years_missing_from_the_selector(self) -> None:
+        html = '<select class="js-year-select"><option>2020</option></select>'
+        response = {"value": {"intervencije": [{"enota": "BOHINJ", "vse": 12}]}}
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_dir = Path(temporary_directory)
+            raw_dir = output_dir / "raw"
+            raw_dir.mkdir()
+            (raw_dir / "2019.json").write_text(json.dumps(response), encoding="utf-8")
+
+            with (
+                patch("scripts.fetch_stats.fetch_page", return_value=html),
+                patch("scripts.fetch_stats.fetch_year", return_value=response) as fetch_year,
+            ):
+                collect(2006, output_dir)
+
+            fetch_year.assert_called_once_with(2020)
+            with (output_dir / "accidents.csv").open(encoding="utf-8", newline="") as csv_file:
+                years = [int(row["year"]) for row in csv.DictReader(csv_file)]
+            self.assertEqual(years, [2019, 2020])
+
+    def test_invalid_later_year_keeps_existing_outputs(self) -> None:
+        html = """
+        <select class="js-year-select">
+          <option>2019</option><option>2020</option>
+        </select>
+        """
+        previous = {"value": {"intervencije": [{"enota": "BOHINJ", "vse": 10}]}}
+        updated = {"value": {"intervencije": [{"enota": "BOHINJ", "vse": 12}]}}
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_dir = Path(temporary_directory)
+            raw_dir = output_dir / "raw"
+            raw_dir.mkdir()
+            raw_path = raw_dir / "2019.json"
+            raw_path.write_text(json.dumps(previous), encoding="utf-8")
+            csv_path = output_dir / "accidents.csv"
+            csv_path.write_text("year,section,unit,metric,value", encoding="utf-8")
+
+            with (
+                patch("scripts.fetch_stats.fetch_page", return_value=html),
+                patch(
+                    "scripts.fetch_stats.fetch_year",
+                    side_effect=[updated, {"value": {"intervencije": []}}],
+                ),
+                patch("scripts.fetch_stats.time.sleep"),
+                self.assertRaisesRegex(ValueError, "no metric values for 2020"),
+            ):
+                collect(2019, output_dir)
+
+            self.assertEqual(json.loads(raw_path.read_text(encoding="utf-8")), previous)
+            self.assertFalse((raw_dir / "2020.json").exists())
+            self.assertEqual(csv_path.read_text(encoding="utf-8"), "year,section,unit,metric,value")
+
 
 if __name__ == "__main__":
     unittest.main()
