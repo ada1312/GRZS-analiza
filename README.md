@@ -36,12 +36,14 @@ nespremenjeni. Zvezek sprejme tudi staro ime v starejših kopijah CSV.
 
 ## Samodejno osveževanje
 
-Potek [Refresh GRZS data](https://github.com/ada1312/GRZS-analiza/actions/workflows/refresh-data.yml)
+Potek [Monthly GRZS data and notebook refresh](https://github.com/ada1312/GRZS-analiza/actions/workflows/refresh-data.yml)
 je načrtovan za prvi dan v mesecu ob 05.23 UTC. V zavihku **Actions** ga lahko
 zaženete tudi ročno z **Run workflow**. Po uspešnem zagonu v razdelku
-**Artifacts** prenesite arhiv **grzs-data** s CSV-jem in letnimi datotekami
-JSON. GitHub hrani arhiv 90 dni. Za analizo razširite arhiv v lokalno mapo
-`data/` ter znova zaženite vse celice zvezka.
+**Artifacts** prenesite arhiv **grzs-monthly-report**. V mapi `data/`
+vsebuje osvežen CSV in letne datoteke JSON, v mapi `notebooks/` pa
+`grzs_analiza.executed.ipynb` z že izrisanimi grafi. Za ogled grafov
+odprite izvedeni zvezek. Če želite znova zagnati celice, ohranite obe mapi
+iz arhiva v isti nadrejeni mapi. GitHub hrani arhiv 90 dni.
 
 GitHub lahko po 60 dneh brez dejavnosti v javnem repozitoriju ustavi
 načrtovane zagone. Potek lahko znova omogočite v zavihku **Actions**.

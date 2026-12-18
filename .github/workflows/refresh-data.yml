@@ -1,4 +1,4 @@
-name: Refresh GRZS data
+name: Monthly GRZS data and notebook refresh
 
 on:
   schedule:
@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   refresh:
+    name: Scrape data and render notebook
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,15 +32,24 @@ jobs:
         run: python scripts/fetch_stats.py
       - name: Test scraper and refreshed data
         run: python -m unittest discover -s tests
-      - name: Upload refreshed data
+      - name: Render notebook with refreshed data
+        env:
+          MPLBACKEND: module://matplotlib_inline.backend_inline
+        run: |
+          python -m nbconvert --to notebook --execute \
+            --output-dir notebooks --output grzs_analiza.executed \
+            notebooks/grzs_analiza.ipynb
+      - name: Upload refreshed data and rendered notebook
         uses: actions/upload-artifact@v7
         with:
-          name: grzs-data
-          path: data/
+          name: grzs-monthly-report
+          path: |
+            data/
+            notebooks/grzs_analiza.executed.ipynb
           if-no-files-found: error
           retention-days: 90
       - name: Summarize the refresh
         run: |
           rows=$(wc -l < data/accidents.csv)
           years=$(find data/raw -name '*.json' -type f | wc -l)
-          echo "The **grzs-data** artifact contains $((rows - 1)) CSV rows across $((years)) yearly snapshots." >> "$GITHUB_STEP_SUMMARY"
+          echo "The **grzs-monthly-report** artifact contains the rendered notebook and $((rows - 1)) CSV rows across $((years)) yearly snapshots." >> "$GITHUB_STEP_SUMMARY"
