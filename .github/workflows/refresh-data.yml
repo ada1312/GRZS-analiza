@@ -48,8 +48,36 @@ jobs:
             notebooks/grzs_analiza.executed.ipynb
           if-no-files-found: error
           retention-days: 90
+      - name: Export public analysis as HTML
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          python -m nbconvert --to html --no-input \
+            --output-dir "$RUNNER_TEMP/grzs-pages" --output index \
+            notebooks/grzs_analiza.executed.ipynb
+      - name: Upload HTML for GitHub Pages
+        if: github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/grzs-pages
       - name: Summarize the refresh
         run: |
           rows=$(wc -l < data/accidents.csv)
           years=$(find data/raw -name '*.json' -type f | wc -l)
           echo "The **grzs-monthly-report** artifact contains the rendered notebook and $((rows - 1)) CSV rows across $((years)) yearly snapshots." >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Publish analysis to GitHub Pages
+    if: github.ref_name == github.event.repository.default_branch
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy analysis
+        id: deployment
+        uses: actions/deploy-pages@v4
