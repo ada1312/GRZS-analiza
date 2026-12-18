@@ -1,6 +1,6 @@
 # GRZS-analiza
 
-[**Odpri analizo z grafi**](notebooks/grzs_analiza.ipynb)
+[**Odpri najnovejšo analizo z grafi**](https://ada1312.github.io/GRZS-analiza/)
 
 Analiza gorskih reševanj v Sloveniji od leta 2006. Grafi prikazujejo trende
 intervencij, dejavnosti, vrste reševalnih akcij, poškodbe in primerjave enot.
@@ -14,13 +14,15 @@ so lahko nepopolni. [Statistika nesreč GRZS](https://www.grzs.si/resevanje/stat
 
 ## Najnovejši podatki in grafi
 
-Prvi dan v mesecu se osvežijo podatki in znova izrišejo grafi. Odprite
+Prvi dan v mesecu se osvežijo podatki in na spletni strani objavijo novi grafi. Odprite
 zadnji uspešni zagon in v razdelku **Artifacts** prenesite
 **grzs-monthly-report**. Arhiv vsebuje CSV, letne datoteke JSON in zvezek
 `notebooks/grzs_analiza.executed.ipynb` z izrisanimi grafi.
 [Zagoni mesečnega osveževanja](https://github.com/ada1312/GRZS-analiza/actions/workflows/refresh-data.yml)
 
 ## Zagon v svojem okolju
+
+[Jupyterjev zvezek](notebooks/grzs_analiza.ipynb) lahko zaženete tudi lokalno.
 
 ```bash
 python3 -m pip install -r requirements-notebook.txt
