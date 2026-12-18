@@ -88,6 +88,8 @@ def normalize_response(year: int, response: dict[str, Any]) -> list[dict[str, An
                         "value": value,
                     }
                 )
+    if not records:
+        raise ValueError(f"GRZS returned no metric values for {year}.")
     return records
 
 
@@ -125,33 +127,33 @@ def collect(start_year: int, output_dir: Path = DATA_DIR) -> int:
         raise ValueError(f"No GRZS years found from {start_year} onward.")
 
     raw_dir = output_dir / "raw"
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    years = [
-        year
-        for year in available
-        if year >= start_year or (raw_dir / f"{year}.json").exists()
-    ]
+    cached_years = {
+        int(path.stem)
+        for path in raw_dir.glob("[0-9][0-9][0-9][0-9].json")
+    }
+    download_set = set(downloaded_years)
+    updates: dict[int, str] = {}
     records: list[dict[str, Any]] = []
 
-    downloaded_count = 0
-    for year in years:
-        raw_path = raw_dir / f"{year}.json"
-        if year < start_year:
-            response = json.loads(raw_path.read_text(encoding="utf-8"))
-        else:
-            if downloaded_count:
+    for year in sorted(cached_years | download_set):
+        if year in download_set:
+            if updates:
                 time.sleep(0.25)
             response = fetch_year(year)
-            downloaded_count += 1
+            updates[year] = json.dumps(response, ensure_ascii=False, indent=2) + "\n"
+            action = "Fetched"
+        else:
+            raw_path = raw_dir / f"{year}.json"
+            response = json.loads(raw_path.read_text(encoding="utf-8"))
+            action = "Reused"
         year_records = normalize_response(year, response)
-        if year >= start_year:
-            raw_path.write_text(
-                json.dumps(response, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
         records.extend(year_records)
-        action = "Updated" if year in downloaded_years else "Reused"
         print(f"{action} {year}: {len(year_records)} metric values")
+
+    # Validate every year before replacing any saved data.
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    for year, raw_json in updates.items():
+        (raw_dir / f"{year}.json").write_text(raw_json, encoding="utf-8")
 
     csv_path = output_dir / "accidents.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as csv_file:

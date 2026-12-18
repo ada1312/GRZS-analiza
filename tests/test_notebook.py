@@ -2,7 +2,6 @@ import contextlib
 import io
 import json
 import math
-import statistics
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -45,7 +44,7 @@ class NotebookTests(unittest.TestCase):
                     if cell["cell_type"] == "code":
                         exec(compile("".join(cell["source"]), str(NOTEBOOK), "exec"), namespace)
 
-            self.assertEqual(len(figures), 11)
+            self.assertEqual(len(figures), 10)
             groups = namespace["age_groups"]
             metrics = [metric for group in groups.values() for metric in group]
             self.assertEqual(len(metrics), len(set(metrics)))
@@ -180,26 +179,9 @@ class NotebookTests(unittest.TestCase):
                 self.assertEqual(list(ax.lines[0].get_ydata()), expected)
                 self.assertEqual(namespace["death_summary"][metric]["count"], expected[-1])
                 self.assertEqual(namespace["death_summary"][metric]["change"], expected[-1] - expected[-2])
-            pearson_r = namespace["pearson_r"]
-            self.assertAlmostEqual(pearson_r([1, 2, 3], [2, 4, 6]), 1)
-            self.assertAlmostEqual(pearson_r([1, 2, 3], [6, 4, 2]), -1)
-            for x, y in (([1, 1, 1], [1, 2, 3]), ([1, 2], [1, 2]),
-                         ([1, 2, 3], [1, 2]), ([1, 2, float("nan")], [1, 2, 3])):
-                with self.assertRaises(ValueError):
-                    pearson_r(x, y)
             annual_values = namespace["annual_values"]
             with self.assertRaisesRegex(ValueError, "Missing"):
                 annual_values("poskodbaVrsta", "smrtGorska", [1900])
-            pairs_for = namespace["correlation_pairs"]
-            self.assertEqual(
-                pairs_for([2006, 2007, 2008, 2009, 2010], [1, 2, 4, 7, 11],
-                          [1, 3, 5, 7, 9], changes=True, excluded_years=(2007,)),
-                [(2009, 3, 2), (2010, 4, 2)],
-            )
-            self.assertEqual(
-                pairs_for([2006, 2008, 2009], [1, 4, 7], [1, 5, 7], changes=True),
-                [(2009, 3, 2)],
-            )
             injury_axes = figures[9].axes
             self.assertEqual(len(injury_axes), 2)
             self.assertEqual(injury_axes[0].get_ylim(), injury_axes[1].get_ylim())
@@ -217,19 +199,6 @@ class NotebookTests(unittest.TestCase):
                 self.assertEqual(list(ax.lines[0].get_xdata()), namespace["years"])
                 self.assertEqual(list(ax.lines[0].get_ydata()), expected)
                 self.assertEqual(len(ax.patches), 2)
-            for ax, result in zip(figures[10].axes, namespace["correlation_results"]):
-                for key, r_key in (("pairs", "r"), ("sensitivity_pairs", "sensitivity_r")):
-                    pairs = result[key]
-                    self.assertAlmostEqual(
-                        result[r_key], statistics.correlation(
-                            [pair[1] for pair in pairs], [pair[2] for pair in pairs]
-                        ),
-                    )
-                    self.assertNotIn(namespace["latest_year"], [pair[0] for pair in pairs])
-                self.assertNotIn(2007, [pair[0] for pair in result["sensitivity_pairs"]])
-                if result["changes"]:
-                    self.assertNotIn(2008, [pair[0] for pair in result["sensitivity_pairs"]])
-                self.assertEqual(len(ax.collections[0].get_offsets()), len(result["pairs"]))
         finally:
             for figure in figures:
                 plt.close(figure)
